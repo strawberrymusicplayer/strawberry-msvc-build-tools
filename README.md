@@ -33,7 +33,7 @@ Download and install manually:
 - [Visual Studio 2022/2026 Community](https://visualstudio.microsoft.com/vs/)
     - Select `Desktop development with C++`
 
-### Clone repositories and download tools/dependencies
+### Clone repositories and download tools
 
 Open a `PowerShell 7` shell and type:
 
@@ -41,8 +41,8 @@ Open a `PowerShell 7` shell and type:
 mkdir C:\data\projects\strawberry
 cd C:\data\projects\strawberry
 git clone https://github.com/strawberrymusicplayer/strawberry.git
-git clone https://github.com/strawberrymusicplayer/strawberry-msvc.git
-cd strawberry-msvc
+git clone https://github.com/strawberrymusicplayer/strawberry-msvc-build-tools.git
+cd strawberry-msvc-build-tools
 ```
 
 ### Installation
@@ -61,10 +61,9 @@ Install manually from the `downloads` directory in this repository:
     - Extract `win_flex_bison-<VERSION>.zip` to `C:\win_flex_bison`
     - Install `rustup-init.exe`
         - Type in a Command Prompt: `cargo install cargo-c`
-- **Recommended: When building dependencies from source**:
     - Install `nasm-<VERSION>-installer-x64.exe`
         - Run as `Administrator` and install into `C:\Program Files\NASM`.
-- **Recommended: When creating NSIS Windows installer**:
+- **When creating NSIS Windows installer**:
     - Install NSIS: `nsis-<NSIS_VERSION>-setup.exe`
     - Extract NSIS `LockedList.zip` plugin:
         - Copy `LockedList\Plugins\LockedList64.dll` to `C:\Program Files (x86)\NSIS\Plugins\LockedList64.dll`
@@ -81,7 +80,7 @@ Windows Settings | System | About | Advanced system settings | Tab Advanced | En
 ### Meson installation
 
 Building with Meson 1.6.0 installation results in build issues
-[meson: error: unrecognized arguments:](https://github.com/strawberrymusicplayer/strawberry-msvc/issues/6).
+[meson: error: unrecognized arguments:](https://github.com/strawberrymusicplayer/strawberry-msvc-build-tools/issues/6).
 
 A temporary solution is to remove Meson via Windows Settings | `Apps or remove programs`.
 Then install Meson via Python PIP system wide. Start | `PowerShell 7` and type:
@@ -90,15 +89,7 @@ Then install Meson via Python PIP system wide. Start | `PowerShell 7` and type:
 pip install meson
 ```
 
-### Optional: Prebuilt binary dependencies
-
-Prebuilt MSVC binaries can be optionally used to speed-up the build process. When this step is skipped, all libraries and dependencies are build from source.
-
-To use prebuilds, download the following `tar.xz` files from Github [strawberry-msvc-dependencies/releases](https://github.com/strawberrymusicplayer/strawberry-msvc-dependencies/releases):
-- For debug, extract `strawberry-msvc-x86_64-debug.tar.xz` to `C:\strawberry_msvc_x86_64_debug`
-- For release, extract `strawberry-msvc-x86_64-release.tar.xz` to `C:\strawberry_msvc_x86_64_release`
-
-## Build Strawberry from source including dependencies
+## Build dependencies and strawberry
 
 - Set one debug or release in `PATH` environment variable:
     - For debug: `C:\strawberry_msvc_x86_64_debug\bin`, or:
@@ -107,7 +98,7 @@ To use prebuilds, download the following `tar.xz` files from Github [strawberry-
 - Start | `PowerShell 7`
 
 ```powershell
-cd C:\data\projects\strawberry\strawberry-msvc
+cd C:\data\projects\strawberry\strawberry-msvc-build-tools
 
 rem For debug build:
 .\StrawberryMSVCBuild.ps1 -build_type debug -arch x86_64 -build_strawberry $true
