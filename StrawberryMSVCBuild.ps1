@@ -180,7 +180,7 @@ if ($arch -eq "x64" -or $arch -eq "x86_64" -or $arch -eq "amd64") {
   $lib_machine="x64"
   $vs_platform="x64"
   $libjpeg_turbo_simd="ON"
-  $lame_msvcver="X64"
+  $lame_target_arch="X64"
 }
 elseif ($arch -eq "arm64") {
   $arch="arm64"
@@ -195,7 +195,7 @@ elseif ($arch -eq "arm64") {
   $lib_machine="ARM64"
   $vs_platform="ARM64"
   $libjpeg_turbo_simd="OFF"
-  $lame_msvcver="ARM64"
+  $lame_target_arch="ARM64"
 }
 else {
   Write-Error "Unknown arch: $arch"
@@ -2303,7 +2303,7 @@ function Build-Lame {
     Push-Location "lame-$lame_version"
     try {
       & patch -p1 -N -i "$patch_path/lame-msvc.patch"
-      & nmake -f Makefile.MSVC MSVCVER=${lame_msvcver} libmp3lame.dll
+      & nmake -f Makefile.MSVC TARGET_ARCH=${lame_target_arch} libmp3lame.dll
       if ($LASTEXITCODE -ne 0) { throw "nmake build failed" }
       New-Item -Path "$prefix_path/include/lame" -ItemType Directory -Force
       Copy-Item "include/lame.h" "$prefix_path/include/lame/" -Force
