@@ -1,40 +1,7 @@
 diff --git a/Makefile.MSVC b/Makefile.MSVC
-index 9bc6316..7c10f1a 100644
 --- a/Makefile.MSVC
 +++ b/Makefile.MSVC
-@@ -53,13 +53,29 @@ PGM = $(T_LAME)
- 
- #	some default settings
- 
-+#	Canonicalize the 64-bit target into TARGET_ARCH: MSVCVER=Win64 is kept
-+#	as a legacy alias for MSVCVER=X64. Everything below checks TARGET_ARCH,
-+#	not MSVCVER, for the actual architecture.
-+!	IF "$(MSVCVER)" == "Win64" || "$(MSVCVER)" == "X64"
-+TARGET_ARCH = X64
-+!	ELSEIF "$(MSVCVER)" == "ARM64"
-+TARGET_ARCH = ARM64
-+!	ELSE
-+TARGET_ARCH =
-+!	ENDIF
-+
- !	IF "$(MSVCVER)" != ""
- COMP = MS
--!	IF "$(MSVCVER)" == "Win64"
-+!	IF "$(TARGET_ARCH)" == "X64" || "$(TARGET_ARCH)" == "ARM64"
- !	IF "$(ASM)" == ""
--ASM = NO # or it could be ML64 if we want to use it...
-+ASM = NO # or it could be ML64 for X64 if we want to use it...
- GTK = NO
- !	ENDIF
-+!	IF "$(TARGET_ARCH)" == "ARM64"
-+# no ARM64 assembler is wired up in this makefile
-+ASM = NO
-+MMX = NO
-+!	ENDIF
- !	ENDIF
- !	ELSE
- !	IF "$(COMP)" == ""
-@@ -99,8 +115,14 @@ SNDFILE = NO
+@@ -92,8 +92,14 @@ SNDFILE = NO
  !	ENDIF
  
  OFF = win32
@@ -50,7 +17,7 @@ index 9bc6316..7c10f1a 100644
  
  !	MESSAGE ----------------------------------------------------------------------
  !	IF "$(CFG)" == ""
-@@ -148,8 +170,10 @@ LIB_OPTS = /nologo $(MACHINE)
+@@ -132,8 +138,10 @@ LIB_OPTS = /nologo $(MACHINE)
  !	   MESSAGE + optimizing for Pentium II/III
  !	  ENDIF
  !	 ELSE
@@ -63,30 +30,27 @@ index 9bc6316..7c10f1a 100644
  !	  ELSE
  !	   MESSAGE using MS COMPILER
  !	   IF "$(CPU)" == "P1"
-@@ -203,7 +227,7 @@ LIB_OPTS = /nologo $(MACHINE)
+@@ -187,7 +195,7 @@ LIB_OPTS = /nologo $(MACHINE)
  # LN_OPTS = /nologo /debug:full /debugtype:cv /fixed:no /profile
  
  # release options
 -!	IF "$(MSVCVER)" == "Win64"
 +!	IF "$(TARGET_ARCH)" == "X64" || "$(TARGET_ARCH)" == "ARM64"
- CC_OPTS = /nologo /DWin64 /O2b2ity /GAy /Gs1024 /Zp8 /GL /GS- /Zi
+ CC_OPTS = /nologo /DWin64 /O2b2ity /GAy /Gs1024 /Zp8 /GL /Zi
  !	ELSEIF "$(MSVCVER)" == "8.0"
  CC_OPTS = /nologo /O2 /Wp64 /Oi /GL /arch:SSE /fp:precise
-@@ -484,18 +508,11 @@ lamelib_sources = \
+@@ -227,7 +235,7 @@ SECURITY_CC_OPTS = /guard:cf /GS
+ #   /DYNAMICBASE    address space layout randomization (ASLR)
+ #   /NXCOMPAT       data execution prevention (non-executable data)
+ SECURITY_LN_OPTS = /guard:cf /DYNAMICBASE /NXCOMPAT
+-!	IF "$(MSVCVER)" == "Win64"
++!	IF "$(TARGET_ARCH)" == "X64"
+ #   /guard:ehcont   exception-handling continuation metadata (x64)
+ SECURITY_CC_OPTS = $(SECURITY_CC_OPTS) /guard:ehcont
+ #   /CETCOMPAT      compatible with the CET hardware shadow stack (x64)
+@@ -480,7 +488,8 @@ lamelib_sources = \
  	libmp3lame/presets.c \
  	libmp3lame/version.c
- 
--mpglib_sources = \
--	mpglib/common.c \
--	mpglib/dct64_i386.c \
--	mpglib/decode_i386.c \
--	mpglib/layer1.c \
--	mpglib/layer2.c \
--	mpglib/layer3.c \
--	mpglib/tabinit.c \
--	mpglib/interface.c
-+mpglib_sources =
- 
  
 -!IF "$(MSVCVER)" == "Win64"
 +!IF "$(TARGET_ARCH)" == "X64"
