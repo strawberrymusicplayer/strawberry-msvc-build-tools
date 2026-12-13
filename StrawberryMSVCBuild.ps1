@@ -1060,6 +1060,41 @@ function ExtractPackage {
   }
 }
 
+function ApplyPatch {
+  [CmdletBinding()]
+  param(
+    [Parameter(Mandatory=$true)]
+    [string]$patch_file,
+
+    [Parameter(Mandatory=$false)]
+    [int]$strip = 1
+  )
+  $patch_file_path = Join-Path $patch_path $patch_file
+  if (-not (Test-Path $patch_file_path)) {
+    throw "Patch file $patch_file_path does not exist"
+  }
+  # Output on stderr from patch must not be turned into a terminating error.
+  $ErrorActionPreference = "Continue"
+  # If the patch can be reversed cleanly, it is already applied.
+  & patch "-p$strip" -R -f -s --dry-run -i $patch_file_path 2>&1 | Out-Null
+  if ($LASTEXITCODE -eq 0) {
+    Write-Host "Patch $patch_file is already applied" -ForegroundColor Cyan
+    return
+  }
+  # Check that all hunks apply before touching any files.
+  $output = & patch "-p$strip" -N --dry-run -i $patch_file_path 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host $output
+    throw "Patch $patch_file does not apply cleanly"
+  }
+  Write-Host "Applying patch $patch_file" -ForegroundColor Cyan
+  $output = & patch "-p$strip" -N -i $patch_file_path 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host $output
+    throw "Failed to apply patch $patch_file"
+  }
+}
+
 function CMakeBuild {
   [CmdletBinding()]
   param(
@@ -1499,7 +1534,7 @@ function Build-LibPNG {
     ExtractPackage "libpng-$libpng_version.tar.gz"
     Push-Location "libpng-$libpng_version"
     try {
-      & patch -p1 -N -i "$patch_path/libpng-pkgconf.patch" 2>&1 | Out-Null
+      ApplyPatch "libpng-pkgconf.patch"
       CMakeBuild
       Remove-Item "$prefix_path/lib/libpng16_static${lib_postfix}.lib" -Force -ErrorAction SilentlyContinue
       if ($build_type -eq "debug") {
@@ -1573,7 +1608,7 @@ function Build-BZip2 {
     ExtractPackage "bzip2-$bzip2_version.tar.gz"
     Push-Location "bzip2-$bzip2_version"
     try {
-      & patch -p1 -N -i "$patch_path/bzip2-cmake.patch" 2>&1 | Out-Null
+      ApplyPatch "bzip2-cmake.patch"
       CMakeBuild -build_path "build2" -additional_args @("-DCMAKE_POLICY_VERSION_MINIMUM=3.5")
     }
     finally {
@@ -1951,7 +1986,7 @@ function Build-GlibNetworking {
       if ($LASTEXITCODE -ne 0) {
         throw "Failed to checkout glib-networking $glib_networking_version"
       }
-      & patch -p1 -N -i $patch_path/glib-networking.patch
+      ApplyPatch "glib-networking.patch"
       MesonBuild `
         -additional_args @(
           "-Dgnutls=disabled",
@@ -2210,7 +2245,7 @@ function Build-Opus {
     try {
       # Remove problematic line from CMakeLists.txt
       & sed -i '/include(opus_buildtype.cmake)/d' CMakeLists.txt
-      & patch -p1 -N -i "$patch_path/opus-cmake.patch"
+      ApplyPatch "opus-cmake.patch"
       CMakeBuild
       Write-Host "opus built successfully!" -ForegroundColor Green
     }
@@ -2231,7 +2266,7 @@ function Build-Opusfile {
     ExtractPackage "opusfile-$opusfile_version.tar.gz"
     Push-Location "opusfile-$opusfile_version"
     try {
-      & patch -p1 -N -i $patch_path/opusfile-cmake.patch
+      ApplyPatch "opusfile-cmake.patch"
       CMakeBuild -additional_args @("-DCMAKE_POLICY_VERSION_MINIMUM=3.5")
       Write-Host "opusfile built successfully!" -ForegroundColor Green
     }
@@ -2252,7 +2287,7 @@ function Build-Speex {
     ExtractPackage "speex-Speex-$speex_version.tar.gz"
     Push-Location "speex-Speex-$speex_version"
     try {
-      & patch -p1 -N -i "$patch_path/speex-cmake.patch"
+      ApplyPatch "speex-cmake.patch"
       CMakeBuild
       if ($build_type -eq "debug") {
         Copy-Item "$prefix_path/lib/libspeexd.lib" "$prefix_path/lib/libspeex.lib" -Force
@@ -2302,7 +2337,7 @@ function Build-Lame {
     ExtractPackage "lame-$lame_version.tar.gz"
     Push-Location "lame-$lame_version"
     try {
-      & patch -p1 -N -i "$patch_path/lame-msvc.patch"
+      ApplyPatch "lame-msvc.patch"
       & nmake -f Makefile.MSVC TARGET_ARCH=${lame_target_arch} libmp3lame.dll
       if ($LASTEXITCODE -ne 0) { throw "nmake build failed" }
       New-Item -Path "$prefix_path/include/lame" -ItemType Directory -Force
@@ -2333,7 +2368,7 @@ function Build-FFTW3 {
       ExtractPackage "fftw-$fftw_source_version.tar.gz"
       Push-Location "fftw-$fftw_source_version"
       try {
-        & patch -p1 -N -i "$patch_path/fftw-fixes.patch"
+        ApplyPatch "fftw-fixes.patch"
         CMakeBuild -additional_args @(
           "-DBUILD_TESTS=OFF",
           "-DENABLE_THREADS=ON",
@@ -2380,7 +2415,7 @@ function Build-Musepack {
     ExtractPackage "musepack_src_r$musepack_version.tar.gz"
     Push-Location "musepack_src_r$musepack_version"
     try {
-      & patch -p1 -N -i $patch_path/musepack-fixes.patch
+      ApplyPatch "musepack-fixes.patch"
       CMakeBuild -additional_args @(
           "-DSHARED=ON",
           "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
@@ -2418,7 +2453,7 @@ function Build-LibOpenMPT {
     }
     Push-Location "libopenmpt"
     try {
-      & patch -p1 -N -i $patch_path/libopenmpt-cmake.patch
+      ApplyPatch "libopenmpt-cmake.patch"
       CMakeBuild -build_path "build2"
       Write-Host "libopenmpt built successfully!" -ForegroundColor Green
     }
@@ -2439,7 +2474,7 @@ function Build-LibGME {
     ExtractPackage "libgme-$libgme_version-src.tar.gz"
     Push-Location "libgme-$libgme_version"
     try {
-      & patch -p1 -N -i $patch_path/libgme-pkgconf.patch
+      ApplyPatch "libgme-pkgconf.patch"
       CMakeBuild
       Remove-Item "$prefix_path/lib/gme-static.lib" -Force -ErrorAction SilentlyContinue
     }
@@ -2557,7 +2592,7 @@ function Build-LibBS2B {
     ExtractPackage "libbs2b-$libbs2b_version.tar.bz2"
     Push-Location "libbs2b-$libbs2b_version"
     try {
-      & patch -p1 -N -i $patch_path/libbs2b-msvc.patch
+      ApplyPatch "libbs2b-msvc.patch"
       CMakeBuild
     }
     finally {
@@ -2660,8 +2695,8 @@ function Build-LibCdio {
     ExtractPackage "libcdio-$libcdio_version.tar.bz2"
     Push-Location "libcdio-$libcdio_version"
     try {
-      & patch -p1 -N -i "$patch_path/libcdio-cmake.patch"
-	  & patch -p1 -N -i "$patch_path/libcdio-discmode.patch"
+      ApplyPatch "libcdio-cmake.patch"
+      ApplyPatch "libcdio-discmode.patch"
       CMakeBuild
       Write-Host "libcdio built successfully!" -ForegroundColor Green
     }
@@ -2847,9 +2882,9 @@ function Build-GstPluginsBad {
       ExtractPackage "gst-plugins-bad-$gstreamer_version.tar.xz"
       Push-Location "gst-plugins-bad-$gstreamer_version"
     }
-    & patch -p3 -N -i "$patch_path/gstreamer-faac2.patch"
-    & patch -p1 -N -i "$patch_path/gstreamer-asio.patch"
     try {
+      ApplyPatch "gstreamer-faac2.patch" -strip 3
+      ApplyPatch "gstreamer-asio.patch"
       MesonBuild `
         -additional_args @(
           "--auto-features=disabled",
@@ -2992,7 +3027,7 @@ function Build-SparseHash {
     ExtractPackage "sparsehash-$sparsehash_version.tar.gz"
     Push-Location "sparsehash-sparsehash-$sparsehash_version"
     try {
-      & patch -p1 -N -i "$patch_path/sparsehash-msvc.patch"
+      ApplyPatch "sparsehash-msvc.patch"
       Copy-Item "src/google" "$prefix_path/include/" -Recurse -Force
       Copy-Item "src/sparsehash" "$prefix_path/include/" -Recurse -Force
       Copy-Item "src/windows/sparsehash/internal/sparseconfig.h" "$prefix_path/include/sparsehash/internal/" -Force
@@ -3022,7 +3057,6 @@ function Build-QtBase {
       DownloadPackage -package_name "qtbase"
       ExtractPackage "qtbase-everywhere-src-$qt_version.tar.xz"
       Push-Location "qtbase-everywhere-src-$qt_version"
-      & patch -p1 -N -i "$patch_path/qtbase-qcryptographichash.patch"
     }
     try {
       CMakeBuild -additional_args @(
