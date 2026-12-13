@@ -3070,6 +3070,7 @@ function Build-QtBase {
           "-DFEATURE_system_freetype=ON",
           "-DFEATURE_system_harfbuzz=ON",
           "-DFEATURE_system_sqlite=ON",
+          "-DFEATURE_direct2d1_1=OFF",
           "-DICU_ROOT=$prefix_path"
         )
     }
