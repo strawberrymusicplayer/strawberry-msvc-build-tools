@@ -2883,7 +2883,6 @@ function Build-GstPluginsBad {
       Push-Location "gst-plugins-bad-$gstreamer_version"
     }
     try {
-      ApplyPatch "gstreamer-faac2.patch" -strip 3
       ApplyPatch "gstreamer-asio.patch"
       MesonBuild `
         -additional_args @(
