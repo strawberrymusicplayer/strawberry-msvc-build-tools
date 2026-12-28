@@ -327,8 +327,9 @@ function update_package() {
       package_version_latest=$(latest_github_release "libproxy" "libproxy")
       ;;
     "glib_networking")
-      package_version_latest=$(latest_git_commit "https://gitlab.gnome.org/GNOME/glib-networking.git")
-      package_git=1
+      # Stay on the current commit until the changes in glib-networking.patch are merged upstream.
+      status "${package_name}: staying on ${package_version_current}, updates are disabled"
+      return 0
       ;;
     "freetype")
       package_version_latest=$(curl ${curl_options} 'https://sourceforge.net/projects/freetype/files/freetype2/' | sed -n 's,.*/projects/.*/\([0-9][^"]*\)/".*,\1,p' | sort -V | tail -1)
